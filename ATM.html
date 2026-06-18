@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>SBI ATM Simulator</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+}
+
+body{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(-45deg,#0f172a,#1e3a8a,#06b6d4,#7c3aed);
+    background-size:400% 400%;
+    animation:bg 12s ease infinite;
+    user-select:none;
+    touch-action:none;
+}
+
+@keyframes bg{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+.atm{
+    width:550px;
+    height:750px;
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(20px);
+    border-radius:30px;
+    border:1px solid rgba(255,255,255,.2);
+    box-shadow:0 20px 50px rgba(0,0,0,.5);
+    padding:20px;
+    position:relative;
+}
+
+.logo{
+    text-align:center;
+    color:white;
+    font-size:24px;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.card-slot{
+    width:220px;
+    height:12px;
+    background:#111;
+    margin:10px auto;
+    border-radius:30px;
+}
+
+.screen{
+    background:#041b25;
+    border:3px solid cyan;
+    border-radius:20px;
+    height:540px;
+    padding:20px;
+    color:#00ff9d;
+    overflow-y:auto;
+    box-shadow:0 0 20px cyan;
+}
+
+.screen h2{
+    text-align:center;
+    color:cyan;
+    margin-bottom:15px;
+}
+
+#datetime{
+    text-align:center;
+    color:white;
+    margin-bottom:15px;
+    font-size:14px;
+}
+
+input{
+    width:100%;
+    padding:14px;
+    margin-top:10px;
+    border:none;
+    border-radius:12px;
+    background:rgba(255,255,255,.1);
+    color:white;
+    font-size:16px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:bold;
+    color:white;
+    background:linear-gradient(135deg,#06b6d4,#2563eb);
+}
+
+button:hover{
+    transform:translateY(-2px);
+}
+
+.action-btns{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+}
+
+.balance-card{
+    text-align:center;
+    padding:25px;
+    border-radius:20px;
+    color:white;
+    background:linear-gradient(135deg,#06b6d4,#2563eb,#7c3aed);
+    margin-top:20px;
+}
+
+.balance-card h1{
+    font-size:40px;
+    margin-top:10px;
+}
+
+.receipt{
+    background:white;
+    color:black;
+    padding:15px;
+    border-radius:15px;
+    margin-top:10px;
+    font-family:monospace;
+}
+
+.history-item{
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.1);
+    color:white;
+    padding:10px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+.receipt-slot{
+    width:250px;
+    height:12px;
+    background:#111;
+    margin:15px auto;
+    border-radius:30px;
+}
+
+.footer{
+    text-align:center;
+    color:white;
+    font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="atm">
+
+<div class="logo">🏦 SBI ATM MACHINE</div>
+
+<div class="card-slot"></div>
+
+<div class="screen" id="screen">
+
+<div id="datetime"></div>
+
+<h2>Welcome</h2>
+
+<p>Enter ATM PIN</p>
+
+<input type="password" id="pin" placeholder="Enter PIN">
+
+<button onclick="login()">LOGIN</button>
+
+</div>
+
+<div class="receipt-slot"></div>
+
+<div class="footer">
+Secure Banking System
+</div>
+
+</div>
+
+<script>
+
+let balance =
+parseFloat(localStorage.getItem("balance")) || 50000;
+
+let transactionHistory =
+JSON.parse(localStorage.getItem("history")) || [];
+
+const correctPin = "2222";
+
+function updateDateTime(){
+
+let now = new Date();
+
+let dt = document.getElementById("datetime");
+
+if(dt){
+dt.innerHTML =
+now.toLocaleDateString() +
+" | " +
+now.toLocaleTimeString();
+}
+}
+
+setInterval(updateDateTime,1000);
+
+function saveData(){
+
+localStorage.setItem("balance",balance);
+
+localStorage.setItem(
+"history",
+JSON.stringify(transactionHistory)
+);
+}
+
+function login(){
+
+let pin =
+document.getElementById("pin").value;
+
+if(pin===correctPin){
+showMenu();
+}
+else{
+alert("Incorrect PIN");
+}
+}
+
+function screenTop(title){
+
+return `
+<div id="datetime"></div>
+<h2>${title}</h2>
+`;
+}
+
+function showMenu(){
+
+document.getElementById("screen").innerHTML =
+
+screenTop("Main Menu") +
+
+`
+<div class="action-btns">
+<button onclick="checkBalance()">Balance</button>
+<button onclick="depositScreen()">Deposit</button>
+<button onclick="withdrawScreen()">Withdraw</button>
+<button onclick="showHistory()">History</button>
+<button onclick="printMiniStatement()">Statement</button>
+<button onclick="logout()">Exit</button>
+</div>
+`;
+
+updateDateTime();
+}
+
+function checkBalance(){
+
+document.getElementById("screen").innerHTML =
+
+screenTop("Balance Inquiry") +
+
+`
+<div class="balance-card">
+<h3>Available Balance</h3>
+<h1>₹${balance.toLocaleString()}</h1>
+</div>
+
+<button onclick="showMenu()">Back</button>
+`;
+
+updateDateTime();
+}
+
+function depositScreen(){
+
+document.getElementById("screen").innerHTML =
+
+screenTop("Deposit Money") +
+
+`
+<input type="number"
+id="depositAmount"
+placeholder="Enter Amount">
+
+<button onclick="deposit()">Deposit</button>
+
+<button onclick="showMenu()">Back</button>
+`;
+
+updateDateTime();
+}
+
+function deposit(){
+
+let amount =
+Number(document.getElementById("depositAmount").value);
+
+if(amount<=0){
+alert("Invalid Amount");
+return;
+}
+
+balance += amount;
+
+transactionHistory.push({
+type:"DEPOSIT",
+amount:amount,
+date:new Date().toLocaleString()
+});
+
+saveData();
+
+generateReceipt("DEPOSIT",amount);
+}
+
+function withdrawScreen(){
+
+document.getElementById("screen").innerHTML =
+
+screenTop("Withdraw Money") +
+
+`
+<input type="number"
+id="withdrawAmount"
+placeholder="Enter Amount">
+
+<button onclick="withdrawMoney()">Withdraw</button>
+
+<button onclick="showMenu()">Back</button>
+`;
+
+updateDateTime();
+}
+
+function withdrawMoney(){
+
+let amount =
+Number(document.getElementById("withdrawAmount").value);
+
+if(amount<=0){
+alert("Invalid Amount");
+return;
+}
+
+if(amount>balance){
+alert("Insufficient Balance");
+return;
+}
+
+balance -= amount;
+
+transactionHistory.push({
+type:"WITHDRAWAL",
+amount:amount,
+date:new Date().toLocaleString()
+});
+
+saveData();
+
+generateReceipt("WITHDRAWAL",amount);
+}
+
+function generateReceipt(type,amount){
+
+let now = new Date();
+
+document.getElementById("screen").innerHTML =
+
+screenTop("Transaction Success") +
+
+`
+<div class="receipt">
+
+====================<br>
+SBI ATM RECEIPT<br>
+====================<br><br>
+
+Transaction : ${type}<br>
+Amount : ₹${amount}<br>
+Balance : ₹${balance}<br><br>
+
+Date : ${now.toLocaleDateString()}<br>
+Time : ${now.toLocaleTimeString()}<br><br>
+
+Thank You<br>
+
+====================
+
+</div>
+
+<button onclick="window.print()">
+Print Receipt
+</button>
+
+<button onclick="showMenu()">
+New Transaction
+</button>
+`;
+
+updateDateTime();
+}
+
+function showHistory(){
+
+let html="";
+
+if(transactionHistory.length===0){
+
+html="<p>No Transactions Found</p>";
+
+}else{
+
+for(let i=transactionHistory.length-1;i>=0;i--){
+
+html += `
+<div class="history-item">
+<b>${transactionHistory[i].type}</b><br>
+Amount : ₹${transactionHistory[i].amount}<br>
+${transactionHistory[i].date}
+</div>
+`;
+}
+}
+
+document.getElementById("screen").innerHTML =
+
+screenTop("Transaction History") +
+
+html +
+
+`
+<button onclick="showMenu()">
+Back
+</button>
+`;
+
+updateDateTime();
+}
+
+function printMiniStatement(){
+
+let html = `
+<div class="receipt">
+<b>MINI STATEMENT</b><br><br>
+`;
+
+let start =
+Math.max(transactionHistory.length-10,0);
+
+for(let i=start;i<transactionHistory.length;i++){
+
+html += `
+${transactionHistory[i].type}
+- ₹${transactionHistory[i].amount}
+<br>
+`;
+}
+
+html += `
+<br><br>
+Current Balance:
+₹${balance}
+</div>
+
+<button onclick="window.print()">
+Print
+</button>
+
+<button onclick="showMenu()">
+Back
+</button>
+`;
+
+document.getElementById("screen").innerHTML =
+screenTop("Mini Statement") + html;
+
+updateDateTime();
+}
+
+function logout(){
+
+location.reload();
+}
+
+updateDateTime();
+
+</script>
+
+</body>
+</html>
